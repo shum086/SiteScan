@@ -421,7 +421,14 @@ let downloadsNs = null;
 const downloadsReady = window.claude?.use ? window.claude.use('downloads').then(d => (downloadsNs = d)).catch(() => null) : Promise.resolve(null);
 async function download(filename, data) {
   const d = downloadsNs || await Promise.race([downloadsReady, new Promise(r => setTimeout(() => r(null), 4000))]);
-  if (!d) { toast('Downloads are not available in this view. Open the page on claude.ai while signed in.'); return false; }
+  if (!d) {
+    if (window.claude?.use) { toast('Downloads are not available in this view. Open the page on claude.ai while signed in.'); return false; }
+    // Normal website (e.g. Netlify): plain browser download
+    const blob = data instanceof Blob ? data : new Blob([data]);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('Downloaded'); return true;
+  }
   try { await d.save({filename, data}); toast('Saved'); return true; }
   catch (err) { toast(err?.code === 'declined' ? 'Download cancelled' : `Could not save (${err?.code || err?.message})`); return false; }
 }
