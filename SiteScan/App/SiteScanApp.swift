@@ -14,26 +14,26 @@ struct SiteScanApp: App {
     }
 }
 
-enum AppTab: Hashable { case projects, scan, measure, model, report }
+enum AppTab: Hashable { case scan, room, model, measure, report }
 
 struct MainTabView: View {
     @EnvironmentObject var store: ProjectStore
-    @State private var tab: AppTab = .projects
+    @State private var tab: AppTab = .scan
 
     var body: some View {
         TabView(selection: $tab) {
-            ProjectListView(openTab: { tab = $0 })
-                .tabItem { Label("Projects", systemImage: "folder") }
-                .tag(AppTab.projects)
-            ScanTabView()
-                .tabItem { Label("Scan", systemImage: "camera.viewfinder") }
+            ScanHomeView(openTab: { tab = $0 })
+                .tabItem { Label("Scan", systemImage: "viewfinder") }
                 .tag(AppTab.scan)
-            MeasureTabView()
-                .tabItem { Label("Measure", systemImage: "ruler") }
-                .tag(AppTab.measure)
             ModelTabView()
                 .tabItem { Label("3D", systemImage: "cube") }
                 .tag(AppTab.model)
+            ScanTabView()
+                .tabItem { Label("Room", systemImage: "square.split.bottomrightquarter") }
+                .tag(AppTab.room)
+            MeasureTabView()
+                .tabItem { Label("Measure", systemImage: "ruler") }
+                .tag(AppTab.measure)
             ReportTabView()
                 .tabItem { Label("PDF", systemImage: "doc.richtext") }
                 .tag(AppTab.report)
@@ -77,6 +77,6 @@ struct NoSelectionView: View {
     var body: some View {
         ContentUnavailableView("No project open",
                                systemImage: "folder.badge.questionmark",
-                               description: Text("Go to the Projects tab and tap a project, or press + to start one."))
+                               description: Text("Go to the Scan tab and press SCAN, or open a project from the folder button."))
     }
 }

@@ -69,7 +69,7 @@ struct ProjectDetailView: View {
                         Button("Open") {
                             store.currentProjectID = project.id
                             store.currentRoomID = room.id
-                            openTab(.scan)
+                            openTab(.room)
                         }
                         .buttonStyle(.bordered)
                     }

@@ -92,7 +92,18 @@ enum ReportBuilder {
                                 rows: s.furniture.map { [$0.tag, "\(Format.mm($0.size.x)) x \(Format.mm($0.size.z)) x \(Format.mm($0.size.y))"] },
                                 widths: [0.4, 0.6])
                     }
-                } else {
+                }
+
+                if let ply = room.meshFiles?.first(where: { $0.hasSuffix(".ply") }),
+                   let mesh = MeshIO.readPLY(store.fileURL(ply, project: project.id)),
+                   let imgs = MeshIO.reportImages(mesh) {
+                    w.text("3D LiDAR scan: top view (plan)", font: .systemFont(ofSize: 12, weight: .bold))
+                    w.image(imgs.plan, maxHeight: 380)
+                    w.text("Top view of the coloured LiDAR mesh, ceiling cut away. Scale bar = 1000 mm. Use measurements below for exact sizes.",
+                           font: .systemFont(ofSize: 8), color: .darkGray)
+                    w.text("3D view", font: .systemFont(ofSize: 12, weight: .bold))
+                    w.image(imgs.view, maxHeight: 300)
+                } else if summaries[room.id] == nil {
                     w.text("No LiDAR scan for this room.", font: .systemFont(ofSize: 11), color: .darkGray)
                 }
 
@@ -189,6 +200,15 @@ final class PDFWriter {
         attr.draw(with: CGRect(x: margin, y: y, width: contentWidth, height: h),
                   options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
         y += h + spacing
+    }
+
+    func image(_ img: UIImage, maxHeight: CGFloat) {
+        guard img.size.width > 0, img.size.height > 0 else { return }
+        let scale = min(contentWidth / img.size.width, maxHeight / img.size.height)
+        let size = CGSize(width: img.size.width * scale, height: img.size.height * scale)
+        ensure(size.height + 6)
+        img.draw(in: CGRect(x: margin + (contentWidth - size.width) / 2, y: y, width: size.width, height: size.height))
+        y += size.height + 6
     }
 
     func paragraphs(_ string: String) {

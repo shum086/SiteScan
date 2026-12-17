@@ -33,11 +33,7 @@ struct ScanTabView: View {
             }
         }
         .fullScreenCover(isPresented: $showMeshScanner) {
-            MeshScanView { urls in
-                guard let project = store.currentProject, let room = store.currentRoom else { return }
-                let names = store.saveMesh(urls, roomID: room.id, project: project.id)
-                store.updateRoom { $0.meshFiles = names }
-            }
+            LiDARCaptureView { }
         }
         .fullScreenCover(isPresented: $showCamera) {
             CameraPicker { image in addPhoto(image) }.ignoresSafeArea()
@@ -66,7 +62,7 @@ struct ScanTabView: View {
                     Button {
                         showScanner = true
                     } label: {
-                        Label(room.scanFile == nil ? "Scan this room (LiDAR)" : "Re-scan this room",
+                        Label(room.scanFile == nil ? "Floor plan scan (walls, doors, windows)" : "Re-do floor plan scan",
                               systemImage: "camera.metering.matrix")
                             .font(.headline)
                             .frame(maxWidth: .infinity, minHeight: 44)
@@ -86,7 +82,7 @@ struct ScanTabView: View {
                     Button {
                         showMeshScanner = true
                     } label: {
-                        Label(room.meshFiles?.isEmpty == false ? "Re-do mesh scan" : "Mesh scan (objects, details, any space)",
+                        Label(room.meshFiles?.isEmpty == false ? "Re-do 3D scan" : "3D scan (camera + LiDAR)",
                               systemImage: "cube.transparent")
                             .frame(maxWidth: .infinity, minHeight: 40)
                     }
@@ -100,7 +96,7 @@ struct ScanTabView: View {
             } header: {
                 Text("3D mesh")
             } footer: {
-                Text("Free-form LiDAR mesh. Exports OBJ, PLY, STL and USDZ for SketchUp, Blender, Rhino or the SiteScan web app.")
+                Text("Coloured LiDAR mesh. Exports PLY, OBJ, STL and USDZ for SketchUp, Blender, Rhino or the SiteScan web app.")
             }
 
             if let planImage {

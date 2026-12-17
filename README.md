@@ -1,6 +1,8 @@
 # SiteScan: iPhone LiDAR site measure app (personal use)
 
-One app, 5 tabs: **Projects · Scan · Measure · 3D · PDF**. Everything auto-saves on the phone.
+Main flow: **press SCAN › camera opens with live LiDAR mesh › record while you walk › Stop › coloured 3D model**, then measure, export and PDF.
+
+Tabs: **Scan · 3D · Room · Measure · PDF** (projects open from the folder button on Scan). Everything auto-saves on the phone.
 Built only with Apple's free frameworks (SwiftUI, RoomPlan, ARKit, SceneKit, PDFKit). No paid parts.
 
 | Tab | What it does |
