@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SiteScan web</title>
+<meta name="claude:search" content="SiteScan web is a site measurement workspace for interior designers. Import a LiDAR room scan or 3D file, view it in 3D, click two points to measure in millimetres, add notes and photos, and export an A4 PDF report with a dimensioned 2D floor plan. It looks like a clean drafting sheet with blueprint-blue accents and five tabs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#0f1419);--card:light-dark(#fff,#18202a);--ink:light-dark(#121820,#e8edf3);--mute:light-dark(#5b6675,#9aa7b6);--line:light-dark(#dde2e8,#2a3644);--blue:light-dark(#1f4fd1,#7aa2ff);--blueBg:light-dark(#e8eefc,#1b2a4a);--red:#d33a2c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--blue);color:#fff;padding:14px 16px 0}
+header .top{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:24px;line-height:1.1;font-weight:700}
+.cur{font-size:14px;opacity:.9}
+nav{max-width:1240px;margin:10px auto 0;display:flex;gap:4px;overflow-x:auto}
+nav a{color:#fff;text-decoration:none;padding:10px 16px;border-radius:10px 10px 0 0;font-weight:600;white-space:nowrap;opacity:.85}
+nav a[aria-current=page]{background:var(--bg);color:var(--blue);opacity:1}
+main{max-width:1240px;margin:auto;padding:16px}
+section[hidden]{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{margin:0 0 10px;font-size:18px}
+label{display:block;font-size:14px;color:var(--mute);margin:8px 0 2px}
+input,textarea,select{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+button,.btn{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--blue)}
+button.del{background:transparent;border-color:transparent;color:var(--red);padding:8px}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.list li.sel{font-weight:600}
+.list li .grow{flex:1}
+.pill{font-size:13px;padding:2px 8px;border-radius:99px;background:var(--blueBg);color:var(--blue)}
+.mute{color:var(--mute);font-size:14px}
+#view{position:relative;height:min(68vh,620px);background:light-dark(#eef1f5,#0b1016);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+#hud>*{pointer-events:auto}
+#readout{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+#empty3d{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mute)}
+#planCanvas{width:100%;aspect-ratio:1;background:#fff;border:1px solid var(--line);border-radius:12px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:20px;text-align:center}
+.drop.on{border-color:var(--blue);background:var(--blueBg)}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:10px}
+.photos figure{margin:0}
+.photos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{flex:1 1 150px;background:var(--blueBg);border-radius:10px;padding:10px;font-size:14px;counter-increment:s}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;margin-right:6px}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>SiteScan web</h1>
+    <div class="cur" id="curLabel">No project open</div>
+  </div>
+  <nav id="tabs">
+    <a href="#projects">Projects</a><a href="#import">Import</a><a href="#model">3D</a><a href="#measure">Measure</a><a href="#pdf">PDF</a>
+  </nav>
+</header>
+<main>
+  <!-- PROJECTS -->
+  <section id="s-projects">
+    <div class="grid">
+      <div class="card">
+        <h2>Projects</h2>
+        <div class="row"><button id="newProj">New project</button><button class="ghost" id="sampleProj">Load sample room</button></div>
+        <ul class="list" id="projList"></ul>
+        <p class="mute">Saved in this browser on this computer. Use “Backup file” to keep a copy or move to another PC.</p>
+        <div class="row"><button class="ghost" id="backupBtn">Backup file</button></div>
+      </div>
+      <div class="card" id="projEdit">
+        <h2>Site details</h2>
+        <label for="pName">Project name</label><input id="pName">
+        <label for="pAddr">Address</label><input id="pAddr" placeholder="e.g. Blk 123 Tampines St 11 #05-67">
+        <label for="pClient">Client</label><input id="pClient">
+        <label for="pDate">Site visit</label><input id="pDate" type="date">
+        <label for="pNotes">General notes</label><textarea id="pNotes"></textarea>
+        <label for="pDesigner">Prepared by (your name, company)</label><input id="pDesigner">
+      </div>
+      <div class="card" id="roomEdit">
+        <h2>Rooms</h2>
+        <ul class="list" id="roomList"></ul>
+        <div class="row"><input id="newRoomName" placeholder="New room name" style="flex:1"><button id="addRoom">Add room</button></div>
+        <label for="rNotes">Notes for selected room</label><textarea id="rNotes"></textarea>
+        <h2 style="margin-top:16px">Photos</h2>
+        <div class="row"><label class="btn ghost" style="margin:0;color:var(--blue);background:transparent">Add photos<input type="file" id="photoIn" accept="image/*" multiple hidden></label></div>
+        <div class="photos" id="photoGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- IMPORT -->
+  <section id="s-import" hidden>
+    <div class="card" style="margin-bottom:16px">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li>Scan the room with the SiteScan iPhone app</li>
+        <li>Projects › Export for web app › AirDrop / WhatsApp to your PC</li>
+        <li>Drop the .sitescan.json file below</li>
+        <li>Check 3D, measure, then make the PDF</li>
+      </ol>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h2>Drop files here</h2>
+        <div class="drop" id="drop">
+          <p><b>SiteScan file</b> (.sitescan.json) makes a new project.<br><b>3D scan</b> (OBJ, GLB, GLTF, PLY, STL, USDZ) goes into the selected room.<br><b>Backup file</b> restores your projects.</p>
+          <label class="btn" style="display:inline-block;margin:0;color:#fff">Choose files<input type="file" id="fileIn" multiple hidden accept=".json,.obj,.glb,.gltf,.ply,.stl,.usdz"></label>
+        </div>
+        <label for="unitSel">Units inside 3D files</label>
+        <select id="unitSel"><option value="1">metres (most scanner apps)</option><option value="0.01">centimetres</option><option value="0.001">millimetres</option></select>
+        <p class="mute">For 3D files from other scanner apps (e.g. 3d Scanner App, Polycam): export as OBJ or GLB. RoomPlan USDZ files may not open in browsers, so use the SiteScan file instead.</p>
+      </div>
+      <div class="card">
+        <h2>Selected room</h2>
+        <div id="importStatus" class="mute">No room selected.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3D + MEASURE share one viewer -->
+  <section id="s-model" hidden>
+    <div id="view">
+      <div id="empty3d">No 3D yet for this room.<br>Import a SiteScan file or a 3D scan in the Import tab.</div>
+      <div id="hud">
+        <span id="readout" hidden></span>
+        <input id="mLabel" placeholder="Name, e.g. Kitchen wall" style="max-width:240px" hidden>
+        <button id="mSave" hidden>Save measurement</button>
+        <button class="ghost" id="mClear" hidden style="background:var(--card)">Clear</button>
+        <button class="ghost" id="topView" style="background:var(--card)">Top view</button>
+      </div>
+    </div>
+    <p class="mute" id="viewHelp">Drag to spin · right-drag to pan · scroll or pinch to zoom.</p>
+    <div class="grid" id="measurePanel" hidden>
+      <div class="card">
+        <h2>Measurements (mm)</h2>
+        <table><thead><tr><th>Description</th><th class="n">mm</th><th></th></tr></thead><tbody id="mTable"></tbody></table>
+      </div>
+      <div class="card">
+        <h2>Add a tape measurement</h2>
+        <label for="tLabel">Description</label><input id="tLabel" placeholder="e.g. Fridge niche width">
+        <label for="tMM">Length (mm)</label><input id="tMM" type="number" inputmode="numeric">
+        <div class="row" style="margin-top:10px"><button id="tAdd">Add</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PDF -->
+  <section id="s-pdf" hidden>
+    <div class="grid">
+      <div class="card">
+        <h2>2D plan (mm)</h2>
+        <canvas id="planCanvas" width="1000" height="1000"></canvas>
+        <p class="mute" id="planNote"></p>
+      </div>
+      <div class="card">
+        <h2>PDF report</h2>
+        <p>A4 report: cover, room list, 2D plan with mm dimensions, wall / door / window tables with sill heights, measurements, notes and photos.</p>
+        <div class="row"><button id="pdfBtn">Download PDF</button></div>
+        <p class="mute" id="pdfMsg"></p>
+        <div id="roomSummary"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {PLYLoader} from 'three/addons/loaders/PLYLoader.js';
+import {STLLoader} from 'three/addons/loaders/STLLoader.js';
+import {USDZLoader} from 'three/addons/loaders/USDZLoader.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+const fmm = m => Math.round(m).toLocaleString('en-SG');            // mm number -> "3,250"
+const fm = metres => fmm(metres * 1000);                             // metres -> "3,250"
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600); };
+
+// ---------- Storage (IndexedDB) ----------
+const Store = {
+  db: null, mem: new Map(),
+  async open() {
+    try {
+      this.db = await new Promise((res, rej) => {
+        const r = indexedDB.open('sitescan-web', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('projects', {keyPath: 'id'});
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      });
+    } catch { this.db = null; toast('Browser storage is off: work will not be kept after closing.'); }
+  },
+  tx(mode) { return this.db.transaction('projects', mode).objectStore('projects'); },
+  async all() {
+    if (!this.db) return [...this.mem.values()];
+    return new Promise((res, rej) => { const r = this.tx('readonly').getAll(); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  },
+  async put(p) {
+    this.mem.set(p.id, p);
+    if (!this.db) return;
+    return new Promise((res, rej) => { const r = this.tx('readwrite').put(p); r.onsuccess = res; r.onerror = () => rej(r.error); });
+  },
+  async del(id) {
+    this.mem.delete(id);
+    if (!this.db) return;
+    return new Promise(res => { const r = this.tx('readwrite').delete(id); r.onsuccess = res; r.onerror = res; });
+  }
+};
+
+let projects = [];
+let cur = null;      // current project
+let curRoomId = null;
+const room = () => cur?.rooms.find(r => r.id === curRoomId) || null;
+let saveTimer;
+const save = () => { if (!cur) return; clearTimeout(saveTimer); const p = cur; saveTimer = setTimeout(() => Store.put(p).catch(() => toast('Could not save (storage full?)')), 300); };
+const remember = () => { try { localStorage.setItem('sitescan-cur', JSON.stringify({p: cur?.id, r: curRoomId})); } catch {} };
+
+function newProject(name) {
+  return {id: uid(), name: name || `New site ${today()}`, address: '', client: '', date: today(), notes: '', designer: '', rooms: [newRoom('Room 1')]};
+}
+function newRoom(name) { return {id: uid(), name, notes: '', measurements: [], photos: [], plan: null, model: null}; }
+
+// ---------- Tabs ----------
+const TABS = ['projects', 'import', 'model', 'measure', 'pdf'];
+function showTab() {
+  const t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'projects';
+  for (const a of $('tabs').children) a.toggleAttribute('aria-current', a.hash === '#' + t) && a.setAttribute('aria-current', 'page');
+  for (const a of $('tabs').children) if (a.hash !== '#' + t) a.removeAttribute('aria-current');
+  $('s-projects').hidden = t !== 'projects';
+  $('s-import').hidden = t !== 'import';
+  $('s-model').hidden = !(t === 'model' || t === 'measure');
+  $('s-pdf').hidden = t !== 'pdf';
+  Viewer.setMeasure(t === 'measure');
+  $('measurePanel').hidden = t !== 'measure';
+  if (t === 'model' || t === 'measure') { Viewer.resize(); }
+  if (t === 'pdf') renderPdfTab();
+  if (t === 'import') renderImport();
+}
+addEventListener('hashchange', showTab);
+
+// ---------- Render: projects ----------
+function renderHeader() {
+  $('curLabel').textContent = cur ? `${cur.name}${room() ? ' › ' + room().name : ''}` : 'No project open';
+}
+function renderProjects() {
+  $('projList').innerHTML = projects.length ? projects.map(p => `<li class="${p === cur ? 'sel' : ''}">
+      <span class="grow"><button class="ghost" data-open="${esc(p.id)}" style="border:0;padding:4px 0;text-align:left">${esc(p.name)}</button><br><span class="mute">${p.rooms.length} room(s) · ${esc(p.date)}</span></span>
+      <button class="del" data-delp="${esc(p.id)}" aria-label="Delete project">Delete</button></li>`).join('')
+    : '<li class="mute">No projects yet. Press New project, import a SiteScan file, or load the sample.</li>';
+  $('projEdit').style.opacity = $('roomEdit').style.opacity = cur ? 1 : .4;
+  for (const [id, key] of [['pName','name'],['pAddr','address'],['pClient','client'],['pDate','date'],['pNotes','notes'],['pDesigner','designer']]) {
+    $(id).disabled = !cur; $(id).value = cur ? (cur[key] || '') : '';
+  }
+  renderRooms(); renderHeader();
+}
+function renderRooms() {
+  const r = room();
+  $('roomList').innerHTML = cur ? cur.rooms.map(x => `<li class="${x.id === curRoomId ? 'sel' : ''}">
+      <span class="grow"><button class="ghost" data-room="${esc(x.id)}" style="border:0;padding:4px 0;text-align:left">${esc(x.name)}</button>
+      ${x.plan ? '<span class="pill">LiDAR plan</span>' : ''} ${x.model ? '<span class="pill">3D file</span>' : ''}</span>
+      <button class="del" data-delr="${esc(x.id)}" aria-label="Delete room">Delete</button></li>`).join('') : '';
+  $('rNotes').disabled = !r; $('rNotes').value = r ? r.notes : '';
+  $('photoIn').disabled = !r;
+  $('photoGrid').innerHTML = r ? r.photos.map(ph => `<figure><img src="${ph.dataUrl}" alt=""><input data-cap="${esc(ph.id)}" value="${esc(ph.caption)}" placeholder="Caption"><button class="del" data-delph="${esc(ph.id)}">Remove</button></figure>`).join('') : '';
+}
+
+function selectProject(p, roomId) {
+  cur = p; curRoomId = roomId && p?.rooms.some(r => r.id === roomId) ? roomId : p?.rooms[0]?.id || null;
+  remember(); renderProjects(); Viewer.loadRoom(room()); renderMeasures();
+}
+function selectRoom(id) { curRoomId = id; remember(); renderRooms(); renderHeader(); Viewer.loadRoom(room()); renderMeasures(); }
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.open) selectProject(projects.find(p => p.id === d.open));
+  else if (d.delp) {
+    if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Tap again to delete'; setTimeout(() => { b.dataset.armed = ''; b.textContent = 'Delete'; }, 3000); return; }
+    await Store.del(d.delp); projects = projects.filter(p => p.id !== d.delp);
+    if (cur?.id === d.delp) selectProject(projects[0] || null); else renderProjects();
+  }
+  else if (d.room) selectRoom(d.room);
+  else if (d.delr) {
+    if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Tap again'; setTimeout(() => { b.dataset.armed = ''; b.textContent = 'Delete'; }, 3000); return; }
+    cur.rooms = cur.rooms.filter(r => r.id !== d.delr); save();
+    selectRoom(cur.rooms[0]?.id || null); renderRooms();
+  }
+  else if (d.delph) { const r = room(); r.photos = r.photos.filter(p => p.id !== d.delph); save(); renderRooms(); }
+  else if (d.delm) { const r = room(); r.measurements = r.measurements.filter(m => m.id !== d.delm); save(); renderMeasures(); }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.cap) { const ph = room()?.photos.find(p => p.id === t.dataset.cap); if (ph) { ph.caption = t.value; save(); } }
+  if (t.dataset.mlabel) { const m = room()?.measurements.find(x => x.id === t.dataset.mlabel); if (m) { m.label = t.value; save(); } }
+});
+for (const [id, key] of [['pName','name'],['pAddr','address'],['pClient','client'],['pDate','date'],['pNotes','notes'],['pDesigner','designer']]) {
+  $(id).addEventListener('input', () => { if (!cur) return; cur[key] = $(id).value; save(); if (key === 'name') { renderHeader(); renderProjectsListOnly(); } });
+}
+function renderProjectsListOnly() { const keep = document.activeElement; renderProjects(); keep?.focus?.(); }
+$('rNotes').addEventListener('input', () => { const r = room(); if (r) { r.notes = $('rNotes').value; save(); } });
+$('newProj').onclick = async () => { const p = newProject(); projects.unshift(p); await Store.put(p); selectProject(p); $('pName').focus(); };
+$('addRoom').onclick = () => {
+  if (!cur) return toast('Open a project first');
+  const r = newRoom($('newRoomName').value.trim() || `Room ${cur.rooms.length + 1}`);
+  cur.rooms.push(r); $('newRoomName').value = ''; save(); selectRoom(r.id);
+};
+$('photoIn').onchange = async () => {
+  const r = room(); if (!r) return;
+  for (const f of $('photoIn').files) r.photos.push({id: uid(), caption: f.name.replace(/\.[^.]+$/, ''), dataUrl: await shrinkImage(f)});
+  $('photoIn').value = ''; save(); renderRooms(); toast('Photos added');
+};
+function shrinkImage(file, max = 1600) {
+  return new Promise((res, rej) => {
+    const img = new Image(); const url = URL.createObjectURL(file);
+    img.onload = () => { const s = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', .8)); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Not an image')); };
+    img.src = url;
+  });
+}
+
+// ---------- Import ----------
+function renderImport() {
+  const r = room();
+  $('importStatus').innerHTML = !cur ? 'No project open. Dropping a SiteScan file will create one.' :
+    `<b>${esc(cur.name)}</b> › <b>${esc(r?.name || 'no room')}</b><br>LiDAR plan: ${r?.plan ? 'yes' : 'no'} · 3D file: ${r?.model ? esc(r.model.name) : 'none'} · Photos: ${r?.photos.length || 0} · Measurements: ${r?.measurements.length || 0}`;
+}
+const drop = $('drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('on'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('on'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('on'); handleFiles(e.dataTransfer.files); });
+$('fileIn').onchange = () => { handleFiles($('fileIn').files); $('fileIn').value = ''; };
+
+async function handleFiles(files) {
+  for (const f of files) {
+    const ext = f.name.split('.').pop().toLowerCase();
+    try {
+      if (ext === 'json') {
+        const data = JSON.parse(await f.text());
+        if (data.format === 'sitescan-project') await importSiteScan(data);
+        else if (data.format === 'sitescan-backup') await restoreBackup(data);
+        else toast(`${f.name}: not a SiteScan or backup file`);
+      } else if (['obj','glb','gltf','ply','stl','usdz'].includes(ext)) {
+        if (!cur) { const p = newProject(f.name.replace(/\.[^.]+$/, '')); projects.unshift(p); selectProject(p); }
+        const r = room() || (cur.rooms.push(newRoom('Room 1')), cur.rooms[0]);
+        r.model = {name: f.name, ext, unit: Number($('unitSel').value), blob: f};
+        save(); await Viewer.loadRoom(r); renderRooms(); toast(`${f.name} added to ${r.name}`);
+        location.hash = 'model';
+      } else if (f.type.startsWith('image/')) {
+        const r = room(); if (!r) { toast('Open a room first'); continue; }
+        r.photos.push({id: uid(), caption: f.name.replace(/\.[^.]+$/, ''), dataUrl: await shrinkImage(f)}); save(); renderRooms();
+      } else toast(`${f.name}: file type not supported`);
+    } catch (err) { console.error(err); toast(`${f.name}: could not read (${err.message})`); }
+  }
+  renderImport();
+}
+
+async function importSiteScan(data) {
+  const s = data.project || {};
+  const p = newProject(s.name || 'Imported site');
+  Object.assign(p, {address: s.address || '', client: s.client || '', notes: s.notes || '', date: (s.date || today()).slice(0, 10)});
+  p.rooms = (data.rooms || []).map(r => ({
+    id: uid(), name: r.name || 'Room', notes: r.notes || '',
+    measurements: (r.measurements || []).map(m => ({id: uid(), label: m.label, mm: Number(m.mm) || 0})),
+    photos: (r.photos || []).map(ph => ({id: uid(), caption: ph.caption || '', dataUrl: 'data:image/jpeg;base64,' + ph.jpegBase64})),
+    plan: r.plan || null, model: null
+  }));
+  if (!p.rooms.length) p.rooms = [newRoom('Room 1')];
+  projects.unshift(p); await Store.put(p); selectProject(p);
+  toast(`Imported ${p.name}: ${p.rooms.length} room(s)`);
+}
+
+// Backup: blobs become base64
+async function blobToB64(b) { const buf = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(s); }
+function b64ToBlob(b64) { const bin = atob(b64); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a]); }
+$('backupBtn').onclick = async () => {
+  const out = [];
+  for (const p of projects) {
+    const c = structuredClone({...p, rooms: p.rooms.map(r => ({...r, model: r.model ? {...r.model, blob: null} : null}))});
+    for (let i = 0; i < p.rooms.length; i++) if (p.rooms[i].model?.blob) c.rooms[i].model.b64 = await blobToB64(p.rooms[i].model.blob);
+    out.push(c);
+  }
+  await download(`SiteScan backup ${today()}.json`, JSON.stringify({format: 'sitescan-backup', version: 1, projects: out}));
+};
+async function restoreBackup(data) {
+  let n = 0;
+  for (const p of data.projects || []) {
+    for (const r of p.rooms || []) if (r.model?.b64) { r.model.blob = b64ToBlob(r.model.b64); delete r.model.b64; }
+    const i = projects.findIndex(x => x.id === p.id); if (i >= 0) projects[i] = p; else projects.push(p);
+    await Store.put(p); n++;
+  }
+  selectProject(projects[0] || null); toast(`Restored ${n} project(s)`);
+}
+
+let downloadsNs = null;
+const downloadsReady = window.claude?.use ? window.claude.use('downloads').then(d => (downloadsNs = d)).catch(() => null) : Promise.resolve(null);
+async function download(filename, data) {
+  const d = downloadsNs || await Promise.race([downloadsReady, new Promise(r => setTimeout(() => r(null), 4000))]);
+  if (!d) { toast('Downloads are not available in this view. Open the page on claude.ai while signed in.'); return false; }
+  try { await d.save({filename, data}); toast('Saved'); return true; }
+  catch (err) { toast(err?.code === 'declined' ? 'Download cancelled' : `Could not save (${err?.code || err?.message})`); return false; }
+}
+
+// ---------- 3D viewer ----------
+const NoViewer = {loadRoom: async () => { $('empty3d').innerHTML = '3D view needs WebGL, which this browser has turned off.<br>Plans, measurements, notes, photos and PDF still work.'; $('empty3d').hidden = false; }, resize() {}, setMeasure() {}, snapshotTop: () => null};
+let Viewer;
+try { Viewer = makeViewer(); } catch (err) { console.error(err); Viewer = NoViewer; }
+function makeViewer() {
+  const host = $('view');
+  const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  host.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light' ? 0x0b1016 : 0xeef1f5);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.01, 500);
+  camera.position.set(4, 5, 6);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(5, 10, 7); scene.add(sun);
+  const grid = new THREE.GridHelper(20, 20, 0x99a3b0, 0xd5dbe2); scene.add(grid);
+  let content = new THREE.Group(); scene.add(content);
+  const marks = new THREE.Group(); scene.add(marks);
+  let measure = false, pts = [], lastDist = null, size = 5, loadToken = 0;
+
+  function resize() {
+    const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(host);
+  renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+
+  const mat = (c, o = 1) => new THREE.MeshStandardMaterial({color: c, roughness: .85, transparent: o < 1, opacity: o});
+  function boxBetween(a, b, thick, h, bottom, material) {
+    const dx = b.x - a.x, dz = b.y - a.y, len = Math.hypot(dx, dz) || 0.01;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, thick), material);
+    m.position.set((a.x + b.x) / 2, bottom + h / 2, (a.y + b.y) / 2);
+    m.rotation.y = -Math.atan2(dz, dx);
+    return m;
+  }
+  function planGroup(plan) {
+    const g = new THREE.Group();
+    const wallM = mat(0xf3f1ec), doorM = mat(0x9a6b3f), winM = mat(0x5aa0e6, .55), openM = mat(0xbbbbbb, .35), furnM = mat(0x7d8796, .85);
+    for (const w of plan.walls || []) g.add(boxBetween(w.a, w.b, 0.1, w.height, 0, wallM));
+    for (const d of plan.doors || []) g.add(boxBetween(d.a, d.b, 0.12, d.height, Math.max(0, d.bottom), doorM));
+    for (const w of plan.windows || []) g.add(boxBetween(w.a, w.b, 0.12, w.height, Math.max(0, w.bottom), winM));
+    for (const o of plan.openings || []) g.add(boxBetween(o.a, o.b, 0.12, o.height, Math.max(0, o.bottom), openM));
+    for (const f of plan.furniture || []) {
+      const c = f.corners; if (!c || c.length < 4) continue;
+      const a = {x: (c[0].x + c[3].x) / 2, y: (c[0].y + c[3].y) / 2}, b = {x: (c[1].x + c[2].x) / 2, y: (c[1].y + c[2].y) / 2};
+      g.add(boxBetween(a, b, f.depth || 0.5, f.height || 0.8, 0, furnM));
+    }
+    // floor
+    const pts = (plan.walls || []).flatMap(w => [w.a, w.b]);
+    if (pts.length) {
+      const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+      const fw = Math.max(...xs) - Math.min(...xs), fd = Math.max(...ys) - Math.min(...ys);
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(fw, 0.02, fd), mat(0xd8cbb6));
+      floor.position.set((Math.max(...xs) + Math.min(...xs)) / 2, -0.01, (Math.max(...ys) + Math.min(...ys)) / 2);
+      g.add(floor);
+    }
+    return g;
+  }
+  async function modelGroup(m) {
+    const url = URL.createObjectURL(m.blob);
+    try {
+      let obj;
+      if (m.ext === 'obj') obj = await new OBJLoader().loadAsync(url);
+      else if (m.ext === 'glb' || m.ext === 'gltf') obj = (await new GLTFLoader().loadAsync(url)).scene;
+      else if (m.ext === 'usdz') obj = await new USDZLoader().loadAsync(url);
+      else {
+        const geo = m.ext === 'ply' ? await new PLYLoader().loadAsync(url) : await new STLLoader().loadAsync(url);
+        geo.computeVertexNormals();
+        obj = geo.index === null && !geo.attributes.normal ? new THREE.Points(geo, new THREE.PointsMaterial({size: .01, vertexColors: !!geo.attributes.color}))
+          : new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color: 0xdddddd, vertexColors: !!geo.attributes.color, side: THREE.DoubleSide}));
+      }
+      obj.traverse(o => { if (o.isMesh && o.material) { for (const mm of [].concat(o.material)) mm.side = THREE.DoubleSide; } });
+      const g = new THREE.Group(); g.add(obj); g.scale.setScalar(m.unit || 1);
+      // sit model on the grid
+      g.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(g);
+      if (!box.isEmpty()) g.position.y -= box.min.y;
+      return g;
+    } finally { URL.revokeObjectURL(url); }
+  }
+  function frame(top) {
+    const box = new THREE.Box3().setFromObject(content);
+    if (box.isEmpty()) { camera.position.set(4, 5, 6); controls.target.set(0, 0, 0); return; }
+    const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+    size = Math.max(s.x, s.y, s.z, 1);
+    controls.target.copy(c);
+    if (top) camera.position.set(c.x, c.y + size * 1.6, c.z + 0.001);
+    else camera.position.set(c.x + size * .9, c.y + size * 1.1, c.z + size * 1.2);
+    camera.near = size / 1000; camera.far = size * 50; camera.updateProjectionMatrix();
+    grid.position.set(c.x, 0, c.z);
+  }
+  async function loadRoom(r) {
+    const token = ++loadToken;
+    scene.remove(content); content = new THREE.Group(); scene.add(content); clearMarks();
+    let has = false;
+    if (r?.plan?.walls?.length) { content.add(planGroup(r.plan)); has = true; }
+    if (r?.model?.blob) {
+      try { const g = await modelGroup(r.model); if (token !== loadToken) return; content.add(g); has = true; }
+      catch (err) { console.error(err); toast(`3D file could not open in the browser (${r.model.ext.toUpperCase()}). Try OBJ or GLB.`); }
+    }
+    $('empty3d').hidden = has; frame(false);
+  }
+  // measuring
+  const ray = new THREE.Raycaster(); let down = null;
+  renderer.domElement.addEventListener('pointerdown', e => { down = {x: e.clientX, y: e.clientY}; });
+  renderer.domElement.addEventListener('pointerup', e => {
+    if (!measure || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1), camera);
+    ray.params.Points.threshold = size / 200;
+    const hit = ray.intersectObject(content, true)[0];
+    if (!hit) { toast('Click on the model surface'); return; }
+    if (pts.length >= 2) clearMarks();
+    pts.push(hit.point.clone());
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(size / 180), new THREE.MeshBasicMaterial({color: 0xff3b30, depthTest: false}));
+    dot.renderOrder = 9; dot.position.copy(hit.point); marks.add(dot);
+    if (pts.length === 2) {
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color: 0xff3b30, depthTest: false}));
+      line.renderOrder = 9; marks.add(line);
+      lastDist = pts[0].distanceTo(pts[1]) * 1000;
+    }
+    updateHud();
+  });
+  function clearMarks() { marks.clear(); pts = []; lastDist = null; updateHud(); }
+  function updateHud() {
+    const show = measure;
+    $('readout').hidden = !show;
+    $('readout').textContent = lastDist != null ? `${fmm(lastDist)} mm` : pts.length === 1 ? 'Click the second point' : 'Click the first point';
+    $('mLabel').hidden = $('mSave').hidden = !(show && lastDist != null);
+    $('mClear').hidden = !(show && pts.length);
+    $('viewHelp').textContent = show ? 'Click two points on the model to measure. Drag to spin, scroll to zoom.' : 'Drag to spin · right-drag to pan · scroll or pinch to zoom.';
+  }
+  $('mClear').onclick = clearMarks;
+  $('topView').onclick = () => frame(true);
+  $('mSave').onclick = () => {
+    const r = room(); if (!r || lastDist == null) return;
+    r.measurements.push({id: uid(), label: $('mLabel').value.trim() || `Measurement ${r.measurements.length + 1}`, mm: Math.round(lastDist)});
+    $('mLabel').value = ''; save(); clearMarks(); renderMeasures(); toast('Measurement saved');
+  };
+  function setMeasure(on) { measure = on; if (!on) clearMarks(); updateHud(); }
+  function snapshotTop() {
+    const box = new THREE.Box3().setFromObject(content); if (box.isEmpty()) return null;
+    const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+    const half = Math.max(s.x, s.z) / 2 * 1.08;
+    const cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, s.y * 4 + 10);
+    cam.position.set(c.x, box.max.y + 2, c.z); cam.up.set(0, 0, -1); cam.lookAt(c.x, c.y, c.z);
+    const rt = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true}); rt.setSize(1200, 1200); rt.setClearColor(0xffffff);
+    grid.visible = false; marks.visible = false; rt.render(scene, cam); grid.visible = true; marks.visible = true;
+    const url = rt.domElement.toDataURL('image/jpeg', .9); rt.dispose();
+    return {url, w: s.x, d: s.z, h: s.y};
+  }
+  return {loadRoom, resize, setMeasure, snapshotTop};
+}
+
+// ---------- Measurements table ----------
+function renderMeasures() {
+  const r = room();
+  $('mTable').innerHTML = r?.measurements.length ? r.measurements.map(m => `<tr><td><input data-mlabel="${esc(m.id)}" value="${esc(m.label)}"></td><td class="n"><b>${fmm(m.mm)}</b></td><td><button class="del" data-delm="${esc(m.id)}" aria-label="Delete">✕</button></td></tr>`).join('')
+    : '<tr><td colspan="3" class="mute">No measurements yet.</td></tr>';
+}
+$('tAdd').onclick = () => {
+  const r = room(), v = Number($('tMM').value); if (!r) return toast('Open a room first');
+  if (!(v > 0)) return toast('Type the length in mm');
+  r.measurements.push({id: uid(), label: $('tLabel').value.trim() || `Measurement ${r.measurements.length + 1}`, mm: Math.round(v)});
+  $('tLabel').value = $('tMM').value = ''; save(); renderMeasures();
+};
+
+// ---------- 2D plan (shared by screen + PDF) ----------
+function planStats(plan) {
+  const walls = plan.walls || [];
+  const pts = walls.flatMap(w => [w.a, w.b]).concat((plan.furniture || []).flatMap(f => f.corners || []));
+  if (!pts.length) return null;
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+  const minX = Math.min(...xs), minY = Math.min(...ys);
+  return {minX, minY, w: Math.max(Math.max(...xs) - minX, .5), h: Math.max(Math.max(...ys) - minY, .5),
+    perimeter: walls.reduce((s, w) => s + w.width, 0)};
+}
+// pen: {line(a,b,width,rgb,dash), text(str,p,angleRad,size,rgb,bold)}  coordinates in rect units, y down
+function drawPlan(pen, plan, rect) {
+  const st = planStats(plan); if (!st) return;
+  const pad = rect.w * .08, aw = rect.w - pad * 2, ah = rect.h - pad * 2;
+  const sc = Math.min(aw / st.w, ah / st.h);
+  const ox = rect.x + pad + (aw - st.w * sc) / 2, oy = rect.y + pad + (ah - st.h * sc) / 2;
+  const map = p => ({x: ox + (p.x - st.minX) * sc, y: oy + (p.y - st.minY) * sc});
+  const cen = map({x: st.minX + st.w / 2, y: st.minY + st.h / 2});
+  const wallW = Math.min(Math.max(0.1 * sc, rect.w / 400), rect.w / 100);
+  const fs = rect.w / 62, tfs = rect.w / 80;
+  const nrm = (a, b, L) => { const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1; return {x: -dy / l * L, y: dx / l * L}; };
+  const mid = (a, b) => ({x: (a.x + b.x) / 2, y: (a.y + b.y) / 2});
+  const outward = (n, m, away) => ((cen.x - m.x) * n.x + (cen.y - m.y) * n.y > 0) === away ? {x: -n.x, y: -n.y} : n;
+
+  for (const f of plan.furniture || []) {
+    const c = (f.corners || []).map(map); if (c.length < 4) continue;
+    for (let i = 0; i < 4; i++) pen.line(c[i], c[(i + 1) % 4], rect.w / 1000, [150, 155, 165], true);
+    pen.text(f.tag, {x: c.reduce((s, p) => s + p.x, 0) / 4, y: c.reduce((s, p) => s + p.y, 0) / 4}, 0, tfs, [130, 135, 145]);
+  }
+  for (const w of plan.walls || []) pen.line(map(w.a), map(w.b), wallW, [20, 20, 20]);
+  const knock = i => pen.line(map(i.a), map(i.b), wallW + 1, [255, 255, 255]);
+  for (const o of plan.openings || []) { knock(o); pen.line(map(o.a), map(o.b), rect.w / 1000, [140, 140, 140], true); }
+  for (const w of plan.windows || []) {
+    knock(w); const a = map(w.a), b = map(w.b), n = nrm(a, b, wallW / 3);
+    for (const k of [-1, 1]) pen.line({x: a.x + n.x * k, y: a.y + n.y * k}, {x: b.x + n.x * k, y: b.y + n.y * k}, rect.w / 900, [31, 90, 210]);
+  }
+  for (const d of plan.doors || []) {
+    knock(d); const a = map(d.a), b = map(d.b), r = Math.hypot(b.x - a.x, b.y - a.y);
+    const n = outward(nrm(a, b, r), mid(a, b), false);
+    pen.line(a, {x: a.x + n.x, y: a.y + n.y}, rect.w / 700, [140, 95, 50]);
+    const s = Math.atan2(b.y - a.y, b.x - a.x); let e = Math.atan2(n.y, n.x), dl = e - s;
+    while (dl > Math.PI) dl -= 2 * Math.PI; while (dl < -Math.PI) dl += 2 * Math.PI;
+    let prev = b; for (let i = 1; i <= 12; i++) { const t = s + dl * i / 12, p = {x: a.x + r * Math.cos(t), y: a.y + r * Math.sin(t)}; pen.line(prev, p, rect.w / 1400, [140, 95, 50]); prev = p; }
+  }
+  for (const w of plan.walls || []) {
+    const a = map(w.a), b = map(w.b), m = mid(a, b), ang = Math.atan2(b.y - a.y, b.x - a.x);
+    const n = outward(nrm(a, b, wallW + fs * 1.1), m, true);
+    pen.text(fm(w.width), {x: m.x + n.x, y: m.y + n.y}, ang, fs, [20, 20, 20], true);
+    pen.text(w.tag, {x: m.x - n.x, y: m.y - n.y}, ang, tfs, [211, 58, 44], true);
+  }
+  for (const i of [...(plan.doors || []), ...(plan.windows || []), ...(plan.openings || [])]) {
+    const a = map(i.a), b = map(i.b), m = mid(a, b);
+    const n = outward(nrm(a, b, wallW + fs * 2.4), m, true);
+    pen.text(`${i.tag} ${fm(i.width)}`, {x: m.x + n.x, y: m.y + n.y}, Math.atan2(b.y - a.y, b.x - a.x), tfs, [31, 90, 210], true);
+  }
+  pen.text(`Overall approx. ${fm(st.w)} x ${fm(st.h)} mm · Ceiling ${fm(plan.ceilingHeight || 0)} mm`, {x: rect.x + rect.w / 2, y: rect.y + fs}, 0, fs, [70, 70, 70]);
+  const bs = {x: rect.x + rect.w * .03, y: rect.y + rect.h - fs};
+  pen.line(bs, {x: bs.x + sc, y: bs.y}, rect.w / 400, [0, 0, 0]);
+  pen.text('1000 mm', {x: bs.x + sc / 2, y: bs.y - tfs}, 0, tfs, [0, 0, 0]);
+}
+const fixAng = a => a > Math.PI / 2 ? a - Math.PI : a < -Math.PI / 2 ? a + Math.PI : a;
+function canvasPen(ctx) {
+  return {
+    line(a, b, w, c, dash) { ctx.save(); ctx.strokeStyle = `rgb(${c})`; ctx.lineWidth = w; ctx.lineCap = 'butt'; ctx.setLineDash(dash ? [w * 4, w * 3] : []); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore(); },
+    text(s, p, ang, size, c, bold) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(fixAng(ang)); ctx.font = `${bold ? 600 : 400} ${size}px "IBM Plex Sans",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const w = ctx.measureText(s).width; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(-w / 2 - 2, -size * .6, w + 4, size * 1.2); ctx.fillStyle = `rgb(${c})`; ctx.fillText(s, 0, 0); ctx.restore(); }
+  };
+}
+function pdfPen(doc) {
+  return {
+    line(a, b, w, c, dash) { doc.setDrawColor(...c); doc.setLineWidth(w); doc.setLineDashPattern(dash ? [1.2, 1] : [], 0); doc.line(a.x, a.y, b.x, b.y); doc.setLineDashPattern([], 0); },
+    text(s, p, ang, size, c, bold) {
+      const a = fixAng(ang); doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size * 2.835);
+      const w = doc.getTextWidth(s), hgt = size * .35;
+      const x = p.x - Math.cos(a) * w / 2 - Math.sin(a) * hgt, y = p.y - Math.sin(a) * w / 2 + Math.cos(a) * hgt;
+      doc.setTextColor(...c); doc.text(s, x, y, {angle: -a * 180 / Math.PI}); doc.setTextColor(0, 0, 0);
+    }
+  };
+}
+
+function renderPdfTab() {
+  const r = room(), cv = $('planCanvas'), ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  if (r?.plan?.walls?.length) { drawPlan(canvasPen(ctx), r.plan, {x: 0, y: 0, w: cv.width, h: cv.height}); $('planNote').textContent = 'Red: W = wall. Blue: D = door, WD = window, OP = opening. From the iPhone LiDAR scan.'; }
+  else if (r?.model) {
+    const snap = Viewer.snapshotTop();
+    if (snap) { const img = new Image(); img.onload = () => ctx.drawImage(img, 0, 0, cv.width, cv.height); img.src = snap.url; $('planNote').textContent = `Top view of 3D file. Overall approx. ${fm(snap.w)} x ${fm(snap.d)} mm, height ${fm(snap.h)} mm. Add exact sizes with Measure.`; }
+  } else { ctx.fillStyle = '#888'; ctx.font = '28px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('No plan for this room yet', 500, 500); $('planNote').textContent = ''; }
+  $('roomSummary').innerHTML = cur ? `<table><thead><tr><th>Room</th><th class="n">Ceiling</th><th class="n">Area m²</th><th class="n">Meas.</th><th class="n">Photos</th></tr></thead><tbody>${cur.rooms.map(x =>
+    `<tr><td>${esc(x.name)}</td><td class="n">${x.plan ? fm(x.plan.ceilingHeight || 0) : '-'}</td><td class="n">${x.plan?.floorArea ? x.plan.floorArea.toFixed(2) : '-'}</td><td class="n">${x.measurements.length}</td><td class="n">${x.photos.length}</td></tr>`).join('')}</tbody></table>` : '<p class="mute">Open a project first.</p>';
+  $('pdfBtn').disabled = !cur;
+}
+
+// ---------- PDF ----------
+$('pdfBtn').onclick = async () => {
+  if (!cur) return;
+  if (!window.jspdf) return toast('PDF library did not load. Check internet and reload.');
+  $('pdfMsg').textContent = 'Making PDF…';
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF({unit: 'mm', format: 'a4'});
+  const W = 210, H = 297, M = 15, CW = W - M * 2;
+  let y = M, page = 1;
+  const footer = () => { doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(130); doc.text(`${cur.name} · ${cur.designer || 'Site report'}    Page ${page}`, M, H - 8); doc.setTextColor(0); };
+  const newPage = () => { doc.addPage(); page++; y = M; footer(); };
+  const ensure = h => { if (y + h > H - 16) newPage(); };
+  const text = (s, size = 10, bold = false, color = [0, 0, 0]) => {
+    doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(...color);
+    for (const line of doc.splitTextToSize(String(s), CW)) { ensure(size * .45); doc.text(line, M, y + size * .35); y += size * .45; }
+    y += 2; doc.setTextColor(0);
+  };
+  const table = (heads, rows, widths) => {
+    const draw = (cells, bold, fill) => {
+      doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(8.5);
+      const wrapped = cells.map((c, i) => doc.splitTextToSize(String(c), CW * widths[i] - 3));
+      const h = Math.max(...wrapped.map(w => w.length)) * 3.6 + 2.4;
+      ensure(h);
+      if (fill) { doc.setFillColor(...fill); doc.rect(M, y, CW, h, 'F'); }
+      let x = M; wrapped.forEach((w, i) => { doc.text(w, x + 1.5, y + 4); x += CW * widths[i]; });
+      doc.setDrawColor(220); doc.setLineWidth(.2); doc.line(M, y + h, M + CW, y + h); y += h;
+    };
+    ensure(16); draw(heads, true, [234, 238, 246]); rows.forEach((r, i) => draw(r, false, i % 2 ? [248, 249, 251] : null)); y += 4;
+  };
+
+  footer();
+  text('SITE MEASUREMENT REPORT', 18, true, [31, 79, 209]);
+  text(cur.name, 14, true);
+  table(['Item', 'Details'], [['Address', cur.address || '-'], ['Client', cur.client || '-'], ['Site visit', cur.date || '-'], ['Prepared by', cur.designer || '-'], ['Report date', today()]], [.3, .7]);
+  text('Rooms', 12, true);
+  table(['Room', 'Ceiling ht (mm)', 'Floor area (m²)', 'Perimeter (mm)', 'Photos'], cur.rooms.map(r => { const st = r.plan && planStats(r.plan);
+    return [r.name, r.plan ? fm(r.plan.ceilingHeight || 0) : 'not scanned', r.plan?.floorArea ? r.plan.floorArea.toFixed(2) : '-', st ? fm(st.perimeter) : '-', String(r.photos.length)]; }), [.28, .18, .18, .2, .16]);
+  if (cur.notes) { text('General notes', 12, true); text(cur.notes); }
+  text('All dimensions in millimetres (mm) unless stated. Measured with iPhone LiDAR / 3D scan; expect small deviations. Verify critical dimensions on site before fabrication or ordering.', 8, false, [90, 90, 90]);
+
+  for (const r of cur.rooms) {
+    newPage();
+    text(r.name, 16, true);
+    if (r.plan?.walls?.length) {
+      const ph = 160; doc.setFillColor(249, 249, 249); doc.rect(M, y, CW, ph, 'F');
+      drawPlan(pdfPen(doc), r.plan, {x: M, y, w: CW, h: ph}); y += ph + 3;
+      text('Plan not to scale on paper. Scale bar = 1000 mm. Red: W = wall. Blue: D = door, WD = window, OP = opening.', 7.5, false, [90, 90, 90]);
+      text('Walls', 11, true);
+      table(['Tag', 'Length (mm)', 'Height (mm)'], r.plan.walls.map(w => [w.tag, fm(w.width), fm(w.height)]), [.2, .4, .4]);
+      const ops = [...(r.plan.doors || []), ...(r.plan.windows || []), ...(r.plan.openings || [])];
+      if (ops.length) { text('Doors, windows & openings', 11, true); table(['Tag', 'Width (mm)', 'Height (mm)', 'Sill / bottom from floor (mm)'], ops.map(o => [o.tag, fm(o.width), fm(o.height), fm(Math.max(0, o.bottom))]), [.15, .25, .25, .35]); }
+      if (r.plan.furniture?.length) { text('Detected items (existing)', 11, true); table(['Item', 'W x D x H (mm)'], r.plan.furniture.map(f => [f.tag, `${fm(f.width)} x ${fm(f.depth)} x ${fm(f.height)}`]), [.4, .6]); }
+    } else if (r.model) {
+      await Viewer.loadRoom(r);
+      const snap = Viewer.snapshotTop();
+      if (snap) { ensure(150); doc.addImage(snap.url, 'JPEG', M + (CW - 150) / 2, y, 150, 150); y += 153;
+        text(`Top view of 3D scan (${r.model.name}). Overall approx. ${fm(snap.w)} x ${fm(snap.d)} mm, height ${fm(snap.h)} mm.`, 8, false, [90, 90, 90]); }
+    } else text('No scan for this room.', 10, false, [90, 90, 90]);
+    if (r.measurements.length) { text('Measurements', 11, true); table(['Description', 'Length (mm)'], r.measurements.map(m => [m.label, fmm(m.mm)]), [.7, .3]); }
+    if (r.notes) { text('Notes', 11, true); text(r.notes); }
+    if (r.photos.length) {
+      text('Site photos', 11, true);
+      const cw = (CW - 6) / 2, ch = 65; let col = 0;
+      for (const ph of r.photos) {
+        if (col === 0) ensure(ch + 10);
+        const props = doc.getImageProperties(ph.dataUrl), s = Math.min(cw / props.width, ch / props.height);
+        const iw = props.width * s, ih = props.height * s, x = M + col * (cw + 6);
+        doc.addImage(ph.dataUrl, 'JPEG', x + (cw - iw) / 2, y + (ch - ih) / 2, iw, ih);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.text(doc.splitTextToSize(ph.caption || '', cw)[0] || '', x, y + ch + 4);
+        col++; if (col === 2) { col = 0; y += ch + 8; }
+      }
+      if (col === 1) y += ch + 8;
+    }
+  }
+  Viewer.loadRoom(room());
+  const ok = await download(`${cur.name.replace(/[\\/:*?"<>|]/g, '-')} - Site Report.pdf`, doc.output('blob'));
+  $('pdfMsg').textContent = ok ? `PDF made: ${page} page(s).` : '';
+};
+
+// ---------- Sample (for testing without a scan) ----------
+$('sampleProj').onclick = async () => {
+  const P = (x, y) => ({x, y});
+  const wall = (tag, a, b) => ({tag, a, b, width: Math.hypot(b.x - a.x, b.y - a.y), height: 2.6, bottom: 0});
+  const on = (tag, w, t0, len, h, bottom) => { const dx = (w.b.x - w.a.x) / w.width, dy = (w.b.y - w.a.y) / w.width;
+    return {tag, a: P(w.a.x + dx * t0, w.a.y + dy * t0), b: P(w.a.x + dx * (t0 + len), w.a.y + dy * (t0 + len)), width: len, height: h, bottom}; };
+  const walls = [wall('W1', P(0, 0), P(4.2, 0)), wall('W2', P(4.2, 0), P(4.2, 3.6)), wall('W3', P(4.2, 3.6), P(0, 3.6)), wall('W4', P(0, 3.6), P(0, 0))];
+  const plan = {ceilingHeight: 2.6, floorArea: 15.12, walls,
+    doors: [on('D1', walls[3], 0.3, 0.9, 2.1, 0)], windows: [on('WD1', walls[1], 0.8, 1.8, 1.2, 0.9)], openings: [],
+    furniture: [{tag: 'Bed', corners: [P(1.2, 1.4), P(3.0, 1.4), P(3.0, 3.5), P(1.2, 3.5)], width: 1.8, depth: 2.1, height: 0.5}]};
+  const p = newProject('Sample: Tampines bedroom');
+  Object.assign(p, {address: 'Sample address', client: 'Sample client', notes: 'Sample data for testing the app.'});
+  p.rooms = [{...newRoom('Master bedroom'), plan, measurements: [{id: uid(), label: 'Wardrobe wall (laser)', mm: 3585}]}];
+  projects.unshift(p); await Store.put(p); selectProject(p); toast('Sample room loaded (sample data)');
+};
+
+// ---------- Boot ----------
+(async () => {
+  await Store.open();
+  try { projects = (await Store.all()) || []; } catch { projects = []; }
+  let last = {}; try { last = JSON.parse(localStorage.getItem('sitescan-cur') || '{}'); } catch {}
+  selectProject(projects.find(p => p.id === last.p) || projects[0] || null, last.r);
+  showTab();
+})();
+</script>
+</body>
+</html>
