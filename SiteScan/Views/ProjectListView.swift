@@ -49,6 +49,8 @@ struct ProjectDetailView: View {
     @EnvironmentObject var store: ProjectStore
     @Binding var project: SiteProject
     var openTab: (AppTab) -> Void
+    @State private var webFile: URL?
+    @State private var exportError: String?
 
     var body: some View {
         Form {
@@ -85,6 +87,24 @@ struct ProjectDetailView: View {
                     store.currentProjectID = project.id
                     openTab(.report)
                 }
+            }
+            Section {
+                Button("Export for SiteScan web app", systemImage: "globe") {
+                    do {
+                        webFile = try WebExport.build(project: project, store: store)
+                        exportError = nil
+                    } catch {
+                        exportError = error.localizedDescription
+                    }
+                }
+                if let webFile {
+                    ShareLink(item: webFile) {
+                        Label("Send file (AirDrop, WhatsApp, Files)", systemImage: "square.and.arrow.up")
+                    }
+                }
+                if let exportError { Text(exportError).foregroundStyle(.red) }
+            } footer: {
+                Text("Makes one .sitescan.json file with plans, measurements, notes and photos. Open it in the web app on your PC (Import tab).")
             }
         }
         .navigationTitle(project.name)
