@@ -121,6 +121,16 @@ final class ProjectStore: ObservableObject {
         return (scanSaved, modelSaved)
     }
 
+    /// Moves exported mesh files into the project folder; returns their new names.
+    func saveMesh(_ urls: [URL], roomID: UUID, project projectID: UUID) -> [String] {
+        urls.compactMap { url in
+            let name = "\(roomID.uuidString)-mesh.\(url.pathExtension)"
+            let dest = fileURL(name, project: projectID)
+            try? FileManager.default.removeItem(at: dest)
+            do { try FileManager.default.moveItem(at: url, to: dest); return name } catch { return nil }
+        }
+    }
+
     func loadScan(_ fileName: String?, project projectID: UUID) -> CapturedRoom? {
         guard let fileName,
               let data = try? Data(contentsOf: fileURL(fileName, project: projectID)) else { return nil }

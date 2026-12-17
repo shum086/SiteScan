@@ -24,6 +24,8 @@ struct RoomRecord: Identifiable, Codable, Hashable {
     var measurements: [SiteMeasurement] = []
     var photos: [SitePhoto] = []
     var notes: String = ""
+    /// LiDAR mesh scan files (obj / ply / stl / usdz). Optional so older saves still load.
+    var meshFiles: [String]?
 }
 
 struct SiteProject: Identifiable, Codable, Hashable {

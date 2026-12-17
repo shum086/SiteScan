@@ -1,10 +1,12 @@
 import SwiftUI
 import PhotosUI
 import RoomPlan
+import ARKit
 
 struct ScanTabView: View {
     @EnvironmentObject var store: ProjectStore
     @State private var showScanner = false
+    @State private var showMeshScanner = false
     @State private var showCamera = false
     @State private var libraryItems: [PhotosPickerItem] = []
     @State private var planImage: UIImage?
@@ -28,6 +30,13 @@ struct ScanTabView: View {
                     $0.modelFile = files.model
                 }
                 refreshPlan()
+            }
+        }
+        .fullScreenCover(isPresented: $showMeshScanner) {
+            MeshScanView { urls in
+                guard let project = store.currentProject, let room = store.currentRoom else { return }
+                let names = store.saveMesh(urls, roomID: room.id, project: project.id)
+                store.updateRoom { $0.meshFiles = names }
             }
         }
         .fullScreenCover(isPresented: $showCamera) {
@@ -70,6 +79,28 @@ struct ScanTabView: View {
                 }
             } footer: {
                 Text("Tip: walk slowly along the walls, point at corners, doors and windows. Good light helps.")
+            }
+
+            Section {
+                if ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) {
+                    Button {
+                        showMeshScanner = true
+                    } label: {
+                        Label(room.meshFiles?.isEmpty == false ? "Re-do mesh scan" : "Mesh scan (objects, details, any space)",
+                              systemImage: "cube.transparent")
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                    }
+                    .buttonStyle(.bordered)
+                }
+                ForEach(room.meshFiles ?? [], id: \.self) { name in
+                    ShareLink(item: store.fileURL(name, project: project.id)) {
+                        Label("Share \((name as NSString).pathExtension.uppercased()) file", systemImage: "square.and.arrow.up")
+                    }
+                }
+            } header: {
+                Text("3D mesh")
+            } footer: {
+                Text("Free-form LiDAR mesh. Exports OBJ, PLY, STL and USDZ for SketchUp, Blender, Rhino or the SiteScan web app.")
             }
 
             if let planImage {

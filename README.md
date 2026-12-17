@@ -6,7 +6,7 @@ Built only with Apple's free frameworks (SwiftUI, RoomPlan, ARKit, SceneKit, PDF
 | Tab | What it does |
 |---|---|
 | Projects | Make a site (name, address, client, date). Add rooms. Your name/company for the report. |
-| Scan | LiDAR room scan (Apple RoomPlan) → 2D plan in mm, ceiling height, floor area. Photos + notes per room. |
+| Scan | LiDAR room scan (Apple RoomPlan) → 2D plan in mm, ceiling height, floor area. Free-form LiDAR **mesh scan** for objects/details → OBJ, PLY, STL, USDZ. Photos + notes per room. |
 | Measure | Tap-to-measure tape (point A → point B), name it, saved in mm. |
 | 3D | Spin/zoom the scanned room. Share the USDZ 3D file. |
 | PDF | A4 report: cover, room list, 2D plan with mm dimensions, wall / door / window tables (with sill heights), tape measurements, notes, photos. Save to Files or send by WhatsApp/email. |
@@ -33,3 +33,6 @@ LiDAR/RoomPlan is good for survey and planning (about ±1–2 cm). Check critica
 
 ## For developers
 `project.yml` (XcodeGen) generates the Xcode project. GitHub Actions (`.github/workflows/build.yml`) builds an unsigned IPA on macOS. iOS 17+, LiDAR device needed for Scan.
+
+## Web app
+`web/index.html` is the SiteScan web app (three.js + jsPDF, open source). On the iPhone: Projects › your project › **Export for SiteScan web app** › send the `.sitescan.json` file to your PC, then drop it into the web app's Import tab. It also opens OBJ / GLB / PLY / STL mesh files.
