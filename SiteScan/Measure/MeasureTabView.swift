@@ -139,11 +139,17 @@ final class MeasureController: NSObject, ObservableObject {
 
     func addPoint() {
         let centre = CGPoint(x: sceneView.bounds.midX, y: sceneView.bounds.midY)
-        guard let query = sceneView.raycastQuery(from: centre, allowing: .estimatedPlane, alignment: .any),
-              let hit = sceneView.session.raycast(query).first else {
+        // Snap to a detected wall/floor first (most stable), else use the LiDAR depth estimate.
+        func cast(_ target: ARRaycastQuery.Target) -> ARRaycastResult? {
+            guard let q = sceneView.raycastQuery(from: centre, allowing: target, alignment: .any) else { return nil }
+            return sceneView.session.raycast(q).first
+        }
+        guard let hit = cast(.existingPlaneGeometry) ?? cast(.estimatedPlane) else {
             status = "No surface found. Move closer and try again."
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
             return
         }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
         if points.count >= 2 { reset() }
         let t = hit.worldTransform.columns.3
         let p = SCNVector3(t.x, t.y, t.z)

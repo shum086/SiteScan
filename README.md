@@ -1,8 +1,8 @@
 # SiteScan: iPhone LiDAR site measure app (personal use)
 
-Main flow: **press SCAN › camera opens with live LiDAR mesh › record while you walk › Stop › coloured 3D model**, then measure, export and PDF.
+Main flow: **press SCAN ROOM › tips › walk the room (Apple RoomPlan) › Done › Save › measured 2D plan** (wall lengths in mm, L x W, area m², ceiling height, doors/windows), then share the plan picture or the PDF on WhatsApp/email. A separate **3D colour scan** button makes a coloured LiDAR mesh (OBJ/PLY/STL/USDZ).
 
-Tabs: **Scan · 3D · Room · Measure · PDF** (projects open from the folder button on Scan). Everything auto-saves on the phone.
+Tabs: **Scan · Plan · 3D · Measure · PDF** (projects open from the folder button on Scan). Everything auto-saves on the phone.
 Built only with Apple's free frameworks (SwiftUI, RoomPlan, ARKit, SceneKit, PDFKit). No paid parts.
 
 | Tab | What it does |

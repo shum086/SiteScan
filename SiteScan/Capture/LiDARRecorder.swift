@@ -28,12 +28,17 @@ final class LiDARRecorder: NSObject, ObservableObject, ARSessionDelegate {
     @Published var keyframeCount = 0
     @Published var status = "Point at the room to start"
 
+    /// AR frames are handled here, off the main thread, so the camera view stays smooth.
+    private let queue = DispatchQueue(label: "sitescan.ar.frames", qos: .userInitiated)
+    private var recording = false          // only touched on `queue`
+    private var lastMeshCount = 0
+    private var lastStatus = ""
     private var keyframes: [Keyframe] = []
     private var lastKeyTransform: simd_float4x4?
     private var lastKeyTime: TimeInterval = 0
     private var startTime = Date()
     private var frameCounter = 0
-    private let maxKeyframes = 300
+    private let maxKeyframes = 240          // ~170 MB, safe on iPhone Pro
 
     static var isSupported: Bool { ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) }
 
@@ -52,12 +57,16 @@ final class LiDARRecorder: NSObject, ObservableObject, ARSessionDelegate {
         arView.debugOptions.insert(.showSceneUnderstanding)
         arView.renderOptions.insert(.disableMotionBlur)
         arView.session.delegate = self
+        arView.session.delegateQueue = queue
         arView.session.run(makeConfig())
     }
 
     func startRecording() {
-        keyframes.removeAll()
-        lastKeyTransform = nil
+        queue.sync {
+            keyframes.removeAll()
+            lastKeyTransform = nil
+            recording = true
+        }
         keyframeCount = 0
         startTime = Date()
         arView.session.run(makeConfig(), options: [.resetTracking, .removeExistingAnchors])
@@ -68,9 +77,13 @@ final class LiDARRecorder: NSObject, ObservableObject, ARSessionDelegate {
         isRecording = false
         let anchors = arView.session.currentFrame?.anchors.compactMap { $0 as? ARMeshAnchor } ?? []
         arView.session.pause()
-        let capture = Capture(anchors: anchors, keyframes: keyframes, duration: Date().timeIntervalSince(startTime))
-        keyframes.removeAll()
-        return capture
+        let kfs: [Keyframe] = queue.sync {
+            recording = false
+            let k = keyframes
+            keyframes.removeAll()
+            return k
+        }
+        return Capture(anchors: anchors, keyframes: kfs, duration: Date().timeIntervalSince(startTime))
     }
 
     func stop() { arView.session.pause() }
@@ -81,11 +94,16 @@ final class LiDARRecorder: NSObject, ObservableObject, ARSessionDelegate {
         frameCounter += 1
         if frameCounter % 15 == 0 {
             let n = frame.anchors.reduce(0) { $0 + ($1 is ARMeshAnchor ? 1 : 0) }
-            if n != meshCount { meshCount = n }
-            let text = statusText(frame.camera.trackingState)
-            if text != status { status = text }
+            let text = keyframes.count >= maxKeyframes && recording
+                ? "Enough colour captured. Finish the walls you missed, then press Stop"
+                : statusText(frame.camera.trackingState)
+            if n != lastMeshCount || text != lastStatus {
+                lastMeshCount = n
+                lastStatus = text
+                DispatchQueue.main.async { self.meshCount = n; self.status = text }
+            }
         }
-        guard isRecording, keyframes.count < maxKeyframes else { return }
+        guard recording, keyframes.count < maxKeyframes else { return }
         guard case .normal = frame.camera.trackingState else { return }
 
         let t = frame.camera.transform
@@ -101,13 +119,14 @@ final class LiDARRecorder: NSObject, ObservableObject, ARSessionDelegate {
             keyframes.append(kf)
             lastKeyTransform = t
             lastKeyTime = frame.timestamp
-            keyframeCount = keyframes.count
+            let count = keyframes.count
+            DispatchQueue.main.async { self.keyframeCount = count }
         }
     }
 
     private func statusText(_ state: ARCamera.TrackingState) -> String {
         switch state {
-        case .normal: return isRecording ? "Recording: walk slowly, cover walls, floor and corners" : "Ready: press the red button"
+        case .normal: return recording ? "Recording: walk slowly, cover walls, floor and corners" : "Ready: press the red button"
         case .notAvailable: return "Tracking not available"
         case .limited(.excessiveMotion): return "Slow down"
         case .limited(.insufficientFeatures): return "Too plain or dark: add light or aim at detail"

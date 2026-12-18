@@ -53,6 +53,9 @@ enum Format {
         mmFormatter.string(from: NSNumber(value: millimetres.rounded())) ?? "\(Int(millimetres))"
     }
 
+    /// Printed on every plan and PDF.
+    static let accuracyNote = "Measured with iPhone LiDAR (Apple RoomPlan). Accuracy about ±1–2 cm (±10–20 mm). Check critical sizes with a laser or tape before fabrication or ordering."
+
     static let date: DateFormatter = {
         let f = DateFormatter()
         f.dateStyle = .medium

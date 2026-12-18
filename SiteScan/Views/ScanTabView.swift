@@ -11,6 +11,7 @@ struct ScanTabView: View {
     @State private var libraryItems: [PhotosPickerItem] = []
     @State private var planImage: UIImage?
     @State private var summary: RoomSummary?
+    @State private var sharePicture: UIImage?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -52,6 +53,7 @@ struct ScanTabView: View {
         }
         .onAppear(perform: refreshPlan)
         .onChange(of: store.currentRoomID) { refreshPlan() }
+        .onChange(of: store.currentRoom?.scanFile) { refreshPlan() }
     }
 
     @ViewBuilder
@@ -100,22 +102,47 @@ struct ScanTabView: View {
             }
 
             if let planImage {
-                Section("2D plan (mm)") {
+                Section {
                     Image(uiImage: planImage)
                         .resizable()
                         .scaledToFit()
-                        .frame(maxHeight: 360)
+                        .frame(maxHeight: 380)
+                    if let sharePicture {
+                        ShareLink(item: Image(uiImage: sharePicture),
+                                  preview: SharePreview("\(room.name) plan", image: Image(uiImage: planImage))) {
+                            Label("Share plan picture (WhatsApp)", systemImage: "square.and.arrow.up")
+                                .frame(maxWidth: .infinity, minHeight: 36)
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                } header: {
+                    Text("2D plan (mm)")
+                } footer: {
+                    Text(Format.accuracyNote)
                 }
             }
 
             if let summary {
                 Section("Room summary") {
-                    LabeledContent("Ceiling height", value: "\(Format.mm(summary.ceilingHeight)) mm")
-                    if let area = summary.floorArea {
-                        LabeledContent("Floor area", value: String(format: "%.2f m²", area))
-                    }
+                    LabeledContent("Room size (L x W)", value: summary.sizeText)
+                    LabeledContent("Floor area", value: summary.areaText)
+                    LabeledContent("Ceiling height", value: summary.ceilingText)
+                    LabeledContent("Perimeter", value: "\(Format.mm(summary.perimeter)) mm")
                     LabeledContent("Walls", value: "\(summary.walls.count)")
-                    LabeledContent("Doors / windows", value: "\(summary.doors.count) / \(summary.windows.count)")
+                    LabeledContent("Doors / windows / openings", value: "\(summary.doors.count) / \(summary.windows.count) / \(summary.openings.count)")
+                }
+                Section("Wall lengths (mm)") {
+                    ForEach(summary.walls, id: \.tag) { w in
+                        LabeledContent(w.tag, value: Format.mm(w.width))
+                    }
+                }
+                let items = summary.doors + summary.windows + summary.openings
+                if !items.isEmpty {
+                    Section("Doors, windows, openings (W x H mm)") {
+                        ForEach(items, id: \.tag) { i in
+                            LabeledContent(i.tag, value: "\(Format.mm(i.width)) x \(Format.mm(i.height))")
+                        }
+                    }
                 }
             }
 
@@ -155,11 +182,15 @@ struct ScanTabView: View {
               let captured = store.loadScan(room.scanFile, project: project.id) else {
             planImage = nil
             summary = nil
+            sharePicture = nil
             return
         }
         let s = RoomSummary(room: captured)
         summary = s
         planImage = PlanRenderer.image(for: s, size: CGSize(width: 1000, height: 1000))
+        sharePicture = PlanRenderer.shareImage(
+            for: s, title: room.name,
+            subtitle: [project.name, project.address].filter { !$0.isEmpty }.joined(separator: " · "))
     }
 }
 

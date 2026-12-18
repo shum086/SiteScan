@@ -25,12 +25,12 @@ struct MainTabView: View {
             ScanHomeView(openTab: { tab = $0 })
                 .tabItem { Label("Scan", systemImage: "viewfinder") }
                 .tag(AppTab.scan)
+            ScanTabView()
+                .tabItem { Label("Plan", systemImage: "square.split.bottomrightquarter") }
+                .tag(AppTab.room)
             ModelTabView()
                 .tabItem { Label("3D", systemImage: "cube") }
                 .tag(AppTab.model)
-            ScanTabView()
-                .tabItem { Label("Room", systemImage: "square.split.bottomrightquarter") }
-                .tag(AppTab.room)
             MeasureTabView()
                 .tabItem { Label("Measure", systemImage: "ruler") }
                 .tag(AppTab.measure)
