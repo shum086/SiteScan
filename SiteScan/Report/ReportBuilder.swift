@@ -37,16 +37,16 @@ enum ReportBuilder {
 
             w.gap(10)
             w.text("Rooms", font: .systemFont(ofSize: 14, weight: .bold))
-            w.table(headers: ["Room", "Ceiling ht (mm)", "Floor area (m²)", "Perimeter (mm)", "Photos"],
+            w.table(headers: ["Room", "L x W (mm)", "Floor area (m²)", "Ceiling ht (mm)", "Perimeter (mm)"],
                     rows: project.rooms.map { room in
                         let s = summaries[room.id]
                         return [room.name,
-                                s.map { Format.mm($0.ceilingHeight) } ?? "not scanned",
-                                s?.floorArea.map { String(format: "%.2f", $0) } ?? "-",
-                                s.map { Format.mm($0.perimeter) } ?? "-",
-                                "\(room.photos.count)"]
+                                s.map { "\(Format.mm($0.length)) x \(Format.mm($0.width))" } ?? "not scanned",
+                                s.map { $0.areaText.replacingOccurrences(of: " m²", with: "") } ?? "-",
+                                s.map { Format.mm($0.ceilingHeight) } ?? "-",
+                                s.map { Format.mm($0.perimeter) } ?? "-"]
                     },
-                    widths: [0.28, 0.18, 0.18, 0.2, 0.16])
+                    widths: [0.24, 0.22, 0.18, 0.18, 0.18])
 
             if !project.notes.isEmpty {
                 w.gap(10)
@@ -55,7 +55,7 @@ enum ReportBuilder {
             }
 
             w.gap(10)
-            w.text("All dimensions in millimetres (mm) unless stated. Measured with iPhone LiDAR (Apple RoomPlan); expect small deviations. Verify critical dimensions on site before fabrication or ordering.",
+            w.text("All dimensions in millimetres (mm), areas in m². " + Format.accuracyNote,
                    font: .italicSystemFont(ofSize: 9), color: .darkGray)
 
             // Per room
@@ -64,13 +64,16 @@ enum ReportBuilder {
                 w.text(room.name, font: .systemFont(ofSize: 18, weight: .bold))
 
                 if let s = summaries[room.id] {
-                    let planHeight: CGFloat = 470
+                    w.table(headers: ["Room size L x W", "Floor area", "Ceiling height", "Perimeter"],
+                            rows: [[s.sizeText, s.areaText, s.ceilingText, "\(Format.mm(s.perimeter)) mm"]],
+                            widths: [0.27, 0.2, 0.33, 0.2])
+                    let planHeight: CGFloat = 430
                     let rect = CGRect(x: w.margin, y: w.y, width: w.contentWidth, height: planHeight)
                     UIColor(white: 0.97, alpha: 1).setFill()
                     UIBezierPath(rect: rect).fill()
                     PlanRenderer.draw(s, in: rect)
                     w.y += planHeight + 8
-                    w.text("Plan not to scale on paper. Scale bar = 1000 mm. Red tags: W = wall. Blue tags: D = door, WD = window, OP = opening.",
+                    w.text("Plan not to scale on paper. Scale bar = 1000 mm. Red tags: W = wall. Blue tags: D = door, WD = window, OP = opening. " + Format.accuracyNote,
                            font: .systemFont(ofSize: 8), color: .darkGray)
 
                     w.text("Walls", font: .systemFont(ofSize: 12, weight: .bold))
